@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrade - Admin Dashboard</title>
+    <link rel="stylesheet" href="/eco/css/admin-style.css">
+    <?php if ($page === 'collection-centers'): ?>
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin=""
+    >
+    <?php endif; ?>
+</head>
+<body>
+
+<div class="main-layout">
+    <input type="checkbox" id="admin-menu-toggle" class="admin-menu-toggle">
+    <label for="admin-menu-toggle" class="admin-menu-overlay" aria-hidden="true"></label>
+    <aside class="sidebar">
+        <div class="sidebar-topbar">
+            <label for="admin-menu-toggle" class="admin-drawer-close" aria-label="Close menu">×</label>
+        </div>
+        <div class="logo">
+            <img src="uploads/default.jpg" alt="Logo">
+            <div>
+                <h3>EcoTrade</h3>
+                <p>Davao City • Admin Portal</p>
+            </div>
+        </div>
+
+        <nav class="side-nav">
+            <ul>
+                <li class="<?php echo $page === 'overview' ? 'active' : ''; ?>"><a href="admin.php?page=overview">Overview</a></li>
+                <li class="<?php echo $page === 'users' ? 'active' : ''; ?>"><a href="admin.php?page=users">Users <span class="badge badge-green"><?php echo $user_count; ?></span></a></li>
+                <li class="<?php echo $page === 'listing-exchange' ? 'active' : ''; ?>"><a href="admin.php?page=listing-exchange">Listing &amp; Exchange</a></li>
+                <li class="<?php echo $page === 'archive' ? 'active' : ''; ?>"><a href="admin.php?page=archive">Archive <span class="badge badge-grey"><?php echo $archive_count; ?></span></a></li>
+                <li class="<?php echo $page === 'transactions' ? 'active' : ''; ?>"><a href="admin.php?page=transactions">Transactions <span class="badge badge-green"><?php echo $pending_requests; ?></span></a></li>
+
+                <li class="nav-section">PRICING</li>
+                <li class="<?php echo $page === 'market-rates' ? 'active' : ''; ?>"><a href="admin.php?page=market-rates">Market Rates &amp; Pricing</a></li>
+
+                <li class="nav-section">GEOLOCATION</li>
+                <li class="<?php echo $page === 'collection-centers' ? 'active' : ''; ?>"><a href="admin.php?page=collection-centers">Collection Centers</a></li>
+            </ul>
+        </nav>
+
+    </aside>
+
+    <main class="content-wrapper">
+        <header class="top-header">
+            <div class="header-left">
+                <label for="admin-menu-toggle" class="admin-menu-button" aria-label="Open menu">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </label>
+                <h2 class="page-title"><?php echo htmlspecialchars($page_title); ?></h2>
+            </div>
+
+            <div class="header-right">
+                <div class="search-bar">
+                    <input type="text" placeholder="Search listings, users...">
+                </div>
+
+                <div class="icon-group">
+                    <details class="admin-notification-menu">
+                        <summary class="icon-notification" aria-label="Open notifications">
+                            <?php if ($admin_unread_notification_count > 0): ?>
+                                <span><?php echo $admin_unread_notification_count; ?></span>
+                            <?php endif; ?>
+                        </summary>
+                        <div class="admin-notification-list">
+                            <?php if (empty($admin_notifications)): ?>
+                                <p>No notifications yet.</p>
+                            <?php else: ?>
+                                <?php foreach ($admin_notifications as $notification): ?>
+                                    <a href="<?php echo htmlspecialchars(!empty($notification['link']) ? $notification['link'] : 'admin.php?page=overview'); ?>">
+                                        <strong><?php echo htmlspecialchars($notification['title']); ?></strong>
+                                        <small><?php echo htmlspecialchars($notification['message']); ?></small>
+                                        <em><?php echo htmlspecialchars(date('M d, h:i A', strtotime($notification['created_at']))); ?></em>
+                                    </a>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                    </details>
+                    <span class="icon-message"></span>
+                </div>
+
+                <details class="profile-menu">
+                    <summary class="user-avatar" aria-label="Open profile menu">
+                        <?php echo $avatar_letter; ?>
+                    </summary>
+                    <div class="profile-dropdown">
+                        <a href="logout.php?portal=admin" class="profile-menu-link profile-menu-link-danger" onclick="return confirm('Are you sure you want to log out?')">Log Out</a>
+                    </div>
+                </details>
+            </div>
+        </header>
+
+        <?php if (!empty($admin_flash_success)): ?>
+            <div class="admin-flash-success"><?php echo htmlspecialchars($admin_flash_success); ?></div>
+        <?php endif; ?>
+
+        <?php if ($page === 'overview'): ?>
+            <section class="stat-cards-grid">
+                <div class="stat-card">
+                    <p class="card-title">Registered Users</p>
+                    <p class="card-value"><?php echo $user_count; ?></p>
+                    <p class="card-change change-up">+ 1 this week</p>
+                </div>
+
+                <div class="stat-card">
+                    <p class="card-title">Active Listings</p>
+                    <p class="card-value"><?php echo $listing_count; ?></p>
+                    <p class="card-change change-up">+ 5 yesterday</p>
+                </div>
+
+                <div class="stat-card">
+                    <p class="card-title">Pending Requests</p>
+                    <p class="card-value"><?php echo $pending_requests; ?></p>
+                    <p class="card-change change-alert"><?php echo $pending_requests; ?> actions needed</p>
+                </div>
+
+                <div class="stat-card">
+                    <p class="card-title">Approval Rate</p>
+                    <p class="card-value"><?php echo $approval_rate; ?>%</p>
+                    <div class="progress-bar"><div style="width: <?php echo $approval_rate; ?>%;"></div></div>
+                    <p class="progress-text"><?php echo $approved_total; ?> of <?php echo $transaction_total; ?> approved</p>
+                </div>
+            </section>
+
+            <section class="visuals-grid" style="margin-bottom: 40px;">
+                <div class="visual-panel chart-panel">
+                    <h4>Monthly Exchange Overview</h4>
+                    <p class="chart-subtitle">Jan 2022 - Dec 2022 • Davao City</p>
+                    <div class="admin-chart-wrap">
+                        <div class="admin-chart-legend">
+                            <span><i class="legend-dot legend-plastic"></i>Plastic</span>
+                            <span><i class="legend-dot legend-metal"></i>Metal</span>
+                            <span><i class="legend-dot legend-cardboard"></i>Cardboard</span>
+                        </div>
+                        <svg viewBox="0 0 820 320" role="img" aria-label="Monthly exchange overview chart">
+                            <defs>
+                                <linearGradient id="adminPlasticFill" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="rgba(52, 211, 153, 0.30)"></stop>
+                                    <stop offset="100%" stop-color="rgba(52, 211, 153, 0.02)"></stop>
+                                </linearGradient>
+                                <linearGradient id="adminMetalFill" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="rgba(59, 130, 246, 0.24)"></stop>
+                                    <stop offset="100%" stop-color="rgba(59, 130, 246, 0.02)"></stop>
+                                </linearGradient>
+                            </defs>
+
+                            <g class="admin-chart-grid">
+                                <line x1="40" y1="30" x2="790" y2="30"></line>
+                                <line x1="40" y1="80" x2="790" y2="80"></line>
+                                <line x1="40" y1="130" x2="790" y2="130"></line>
+                                <line x1="40" y1="180" x2="790" y2="180"></line>
+                                <line x1="40" y1="230" x2="790" y2="230"></line>
+                                <line x1="40" y1="280" x2="790" y2="280"></line>
+                            </g>
+
+                            <path fill="url(#adminPlasticFill)" d="M40,245 L108,195 L176,208 L244,150 L312,138 L380,160 L448,120 L516,112 L584,116 L652,94 L720,101 L790,78 L790,290 L40,290 Z"></path>
+                            <path fill="url(#adminMetalFill)" d="M40,262 L108,240 L176,218 L244,248 L312,195 L380,214 L448,182 L516,168 L584,180 L652,156 L720,176 L790,148 L790,290 L40,290 Z"></path>
+                            <path class="admin-chart-line plastic-line" d="M40,245 L108,195 L176,208 L244,150 L312,138 L380,160 L448,120 L516,112 L584,116 L652,94 L720,101 L790,78"></path>
+                            <path class="admin-chart-line metal-line" d="M40,262 L108,240 L176,218 L244,248 L312,195 L380,214 L448,182 L516,168 L584,180 L652,156 L720,176 L790,148"></path>
+                            <path class="admin-chart-line cardboard-line" d="M40,280 L108,268 L176,274 L244,250 L312,258 L380,232 L448,240 L516,226 L584,236 L652,214 L720,228 L790,196"></path>
+                        </svg>
+                        <div class="admin-chart-months">
+                            <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+                            <span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visual-panel pricing-panel">
+                    <h4>Waste Updated Pricing</h4>
+                    <div class="pie-chart-placeholder"><?php echo count($items); ?><br><span style="font-size:12px;">Total</span></div>
+
+                    <table class="price-table">
+                        <tbody>
+                            <?php foreach ($items as $item): ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($item['item_name']); ?></td>
+                                    <td class="price">₱<?php echo number_format($item['price_per_kg'], 2); ?>/kg</td>
+                                    <td class="change change-up">+0.00</td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="visual-panel admin-section-panel">
+                <div class="admin-section-head">
+                    <div>
+                        <p class="listing-kicker">Transactions</p>
+                        <h4>Recent Waste Listing Transactions</h4>
+                        <p class="chart-subtitle">User-created transactions from the geolocation junkshop flow.</p>
+                    </div>
+                    <div class="inventory-chip"><?php echo count($recent_transactions); ?> recent</div>
+                </div>
+                <?php if (!empty($recent_transactions)): ?>
+                    <div class="inventory-table-wrap">
+                        <table class="inventory-table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Junk Shop</th>
+                                    <th>Waste Listing</th>
+                                    <th>Qty</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($recent_transactions as $transaction): ?>
+                                    <tr>
+                                        <td class="inventory-name"><?php echo htmlspecialchars($transaction['user_name']); ?></td>
+                                        <td class="inventory-category"><?php echo htmlspecialchars($transaction['junk_shop_name']); ?></td>
+                                        <td><?php echo htmlspecialchars($transaction['item_name'] . ' - ' . $transaction['category']); ?></td>
+                                        <td><?php echo htmlspecialchars(number_format((float) $transaction['quantity_kg'], 2)); ?> kg</td>
+                                        <td class="inventory-price">₱<?php echo number_format((float) $transaction['total_amount'], 2); ?></td>
+                                        <td><span class="table-pill <?php echo strtolower($transaction['status']) === 'accepted' ? 'table-pill-open' : 'table-pill-limited'; ?>"><?php echo htmlspecialchars($transaction['status']); ?></span></td>
+                                        <td><?php echo htmlspecialchars(date('M d, Y h:i A', strtotime($transaction['created_at']))); ?></td>
+                                        <td class="inventory-actions">
+                                            <?php if (strtolower($transaction['status']) === 'pending'): ?>
+                                                <a href="admin.php?page=overview&amp;approve_transaction=<?php echo (int) $transaction['id']; ?>" class="inventory-link redeploy-link" onclick="return confirm('Accept this transaction?')">Accept</a>
+                                                <a href="admin.php?page=overview&amp;reject_transaction=<?php echo (int) $transaction['id']; ?>" class="inventory-link delete-link" onclick="return confirm('Reject this transaction?')">Reject</a>
+                                            <?php else: ?>
+                                                <span class="table-pill"><?php echo htmlspecialchars($transaction['status']); ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php else: ?>
+                    <div class="archive-empty-state">
+                        <strong>No transactions yet</strong>
+                        <p>User junkshop selections and waste listing transactions will appear here once created.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($page === 'users'): ?>
+            <div class="visual-panel admin-section-panel" style="margin-bottom: 20px;">
+                <div class="admin-section-head">
+                    <div>
+                        <p class="listing-kicker">User Registry</p>
+                        <h4>All Registered Users</h4>
+                        <p class="chart-subtitle">Total users: <?php echo $user_count; ?></p>
+                    </div>
+                    <div class="inventory-chip"><?php echo $user_count; ?> users</div>
+                </div>
+                <div class="inventory-table-wrap">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Approval</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($users as $user): ?>
+                            <tr>
+                                <td><?php echo (int) $user['id']; ?></td>
+                                <td class="inventory-name"><?php echo htmlspecialchars($user['fullname']); ?></td>
+                                <td class="inventory-category"><?php echo htmlspecialchars($user['email']); ?></td>
+                                <td><span class="table-pill"><?php echo htmlspecialchars(ucfirst($user['role'])); ?></span></td>
+                                <td>
+                                    <?php if ($user['role'] === 'owner'): ?>
+                                        <span class="table-pill <?php echo strtolower((string) $user['owner_approval_status']) === 'approved' ? 'table-pill-open' : 'table-pill-limited'; ?>">
+                                            <?php echo htmlspecialchars($user['owner_approval_status'] ?: 'Pending'); ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="table-pill">Active</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ($user['role'] === 'owner' && (int) ($user['owner_account_id'] ?? 0) > 0 && ($user['owner_approval_status'] ?: 'Pending') === 'Pending'): ?>
+                                        <a href="admin.php?page=users&amp;approve_owner=<?php echo (int) $user['owner_account_id']; ?>" class="inventory-link approve-link" onclick="return confirm('Approve this owner account?')">Approve</a>
+                                        <a href="admin.php?page=users&amp;decline_owner=<?php echo (int) $user['owner_account_id']; ?>" class="inventory-link delete-link" onclick="return confirm('Decline this owner account?')">Decline</a>
+                                    <?php else: ?>
+                                        <span class="table-pill">No action</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($page === 'transactions'): ?>
+            <div class="visual-panel admin-section-panel">
+                <div class="admin-section-head">
+                    <div>
+                        <p class="listing-kicker">Approval Desk</p>
+                        <h4>Waste Listing Transactions</h4>
+                        <p class="chart-subtitle">Review, accept, or reject user-submitted junkshop transactions.</p>
+                    </div>
+                    <div class="inventory-chip"><?php echo count($recent_transactions); ?> recent</div>
+                </div>
+                <?php if (!empty($recent_transactions)): ?>
+                    <div class="inventory-table-wrap">
+                        <table class="inventory-table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Junk Shop</th>
+                                    <th>Waste Listing</th>
+                                    <th>Qty</th>
+                                    <th>Rate</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($recent_transactions as $transaction): ?>
+                                    <tr>
+                                        <td class="inventory-name"><?php echo htmlspecialchars($transaction['user_name']); ?></td>
+                                        <td class="inventory-category"><?php echo htmlspecialchars($transaction['junk_shop_name']); ?></td>
+                                        <td><?php echo htmlspecialchars($transaction['item_name'] . ' - ' . $transaction['category']); ?></td>
+                                        <td><?php echo htmlspecialchars(number_format((float) $transaction['quantity_kg'], 2)); ?> kg</td>
+                                        <td class="inventory-price">₱<?php echo number_format((float) $transaction['price_per_kg'], 2); ?>/kg</td>
+                                        <td class="inventory-price">₱<?php echo number_format((float) $transaction['total_amount'], 2); ?></td>
+                                        <td><span class="table-pill <?php echo strtolower($transaction['status']) === 'accepted' ? 'table-pill-open' : 'table-pill-limited'; ?>"><?php echo htmlspecialchars($transaction['status']); ?></span></td>
+                                        <td><?php echo htmlspecialchars(date('M d, Y h:i A', strtotime($transaction['created_at']))); ?></td>
+                                        <td class="inventory-actions">
+                                            <?php if (strtolower($transaction['status']) === 'pending'): ?>
+                                                <a href="admin.php?page=transactions&amp;approve_transaction=<?php echo (int) $transaction['id']; ?>" class="inventory-link redeploy-link" onclick="return confirm('Accept this transaction?')">Accept</a>
+                                                <a href="admin.php?page=transactions&amp;reject_transaction=<?php echo (int) $transaction['id']; ?>" class="inventory-link delete-link" onclick="return confirm('Reject this transaction?')">Reject</a>
+                                            <?php else: ?>
+                                                <span class="table-pill"><?php echo htmlspecialchars($transaction['status']); ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php else: ?>
+                    <div class="archive-empty-state">
+                        <strong>No transactions yet</strong>
+                        <p>User junkshop selections and waste listing transactions will appear here once created.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($page === 'listing-exchange'): ?>
+            <div class="visual-panel listing-hero-panel" style="margin-bottom: 20px;">
+                <div class="listing-hero-copy">
+                    <p class="listing-kicker"><?php echo $edit_state ? 'Editing Inventory Entry' : 'Inventory Studio'; ?></p>
+                    <h4><?php echo $edit_state ? 'Update Tradable Item' : 'Add New Tradable Item'; ?></h4>
+                    <p class="chart-subtitle">Keep your market listings clean, current, and ready for trading.</p>
+                </div>
+                <?php if (!empty($admin_flash_success)): ?>
+                    <div class="admin-flash-success"><?php echo htmlspecialchars($admin_flash_success); ?></div>
+                <?php endif; ?>
+                <form action="admin.php?page=listing-exchange" method="POST" class="listing-form-grid">
+                    <input type="hidden" name="id" value="<?php echo $id; ?>">
+
+                    <label class="listing-field">
+                        <span>Item Name</span>
+                        <input type="text" name="item_name" placeholder="Corrugated Cardboard" value="<?php echo htmlspecialchars($item_name); ?>" required>
+                    </label>
+
+                    <label class="listing-field">
+                        <span>Category</span>
+                        <input type="text" name="category" placeholder="Paper" value="<?php echo htmlspecialchars($category); ?>" required>
+                    </label>
+
+                    <label class="listing-field">
+                        <span>Price per KG</span>
+                        <input type="number" step="0.01" name="price_per_kg" placeholder="5.50" value="<?php echo $price; ?>" required>
+                    </label>
+
+                    <div class="listing-actions">
+                        <?php if ($edit_state): ?>
+                            <button type="submit" name="update_item" class="listing-submit listing-submit-update">Update Item</button>
+                            <a href="admin.php?page=listing-exchange" class="listing-cancel">Cancel</a>
+                        <?php else: ?>
+                            <button type="submit" name="add_item" class="listing-submit">Add Item</button>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+
+            <div class="visual-panel inventory-panel">
+                <div class="inventory-head">
+                    <div>
+                        <h4>Current Market Rates</h4>
+                        <p class="chart-subtitle">Full inventory snapshot for active tradable materials.</p>
+                    </div>
+                    <div class="inventory-chip"><?php echo count($admin_items); ?> items</div>
+                </div>
+                <div class="inventory-table-wrap">
+                    <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Category</th>
+                            <th>Price/kg</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($admin_items as $row): ?>
+                            <tr>
+                                <td class="inventory-name"><?php echo htmlspecialchars($row['item_name']); ?></td>
+                                <td class="inventory-category"><?php echo htmlspecialchars($row['category']); ?></td>
+                                <td class="inventory-price">₱<?php echo number_format($row['price_per_kg'], 2); ?></td>
+                                <td class="inventory-actions">
+                                    <a href="admin.php?page=listing-exchange&amp;edit=<?php echo (int) $row['id']; ?>" class="inventory-link edit-link">Edit</a>
+                                    <a href="admin.php?page=listing-exchange&amp;archive=<?php echo (int) $row['id']; ?>" class="inventory-link archive-link" onclick="return confirm('Archive this item and move it to the Archive page?')">Archive</a>
+                                    <a href="admin.php?page=listing-exchange&amp;delete=<?php echo (int) $row['id']; ?>" class="inventory-link delete-link" onclick="return confirm('Are you sure you want to delete this item?')">Delete</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($page === 'archive'): ?>
+            <div class="visual-panel admin-section-panel">
+                <div class="admin-section-head">
+                    <div>
+                        <p class="listing-kicker">Archive Center</p>
+                        <h4>Archive</h4>
+                        <p class="chart-subtitle">Retired listings from active trading appear here.</p>
+                    </div>
+                    <div class="inventory-chip"><?php echo $archive_count; ?> archived</div>
+                </div>
+                <?php if (!empty($admin_flash_success)): ?>
+                    <div class="admin-flash-success"><?php echo htmlspecialchars($admin_flash_success); ?></div>
+                <?php endif; ?>
+                <?php if (!empty($archived_items)): ?>
+                    <div class="inventory-table-wrap">
+                        <table class="inventory-table">
+                            <thead>
+                                <tr>
+                                    <th>Item Name</th>
+                                    <th>Category</th>
+                                    <th>Price/kg</th>
+                                    <th>Archived On</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($archived_items as $item): ?>
+                                    <tr>
+                                        <td class="inventory-name"><?php echo htmlspecialchars($item['item_name']); ?></td>
+                                        <td class="inventory-category"><?php echo htmlspecialchars($item['category']); ?></td>
+                                        <td class="inventory-price">₱<?php echo number_format($item['price_per_kg'], 2); ?></td>
+                                        <td><span class="table-pill"><?php echo htmlspecialchars(date('M d, Y h:i A', strtotime($item['archived_at']))); ?></span></td>
+                                        <td class="inventory-actions">
+                                            <a href="admin.php?page=archive&amp;redeploy=<?php echo (int) $item['id']; ?>" class="inventory-link redeploy-link" onclick="return confirm('Redeploy this product back to active listings?')">Redeploy</a>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php else: ?>
+                    <div class="archive-empty-state">
+                        <strong>Nothing archived yet</strong>
+                        <p>Archived listings and requests will appear here once records are retired from active use.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($page === 'market-rates'): ?>
+            <div class="visual-panel admin-section-panel" style="margin-bottom: 20px;">
+                <div class="admin-section-head">
+                    <div>
+                        <p class="listing-kicker">Pricing Desk</p>
+                        <h4>Market Rates &amp; Pricing</h4>
+                        <p class="chart-subtitle">Live rates for all tradable waste items.</p>
+                    </div>
+                    <div class="inventory-chip"><?php echo count($items); ?> active rates</div>
+                </div>
+                <div class="inventory-table-wrap">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Category</th>
+                            <th>Price / kg</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($items as $item): ?>
+                            <tr>
+                                <td class="inventory-name"><?php echo htmlspecialchars($item['item_name']); ?></td>
+                                <td class="inventory-category"><?php echo htmlspecialchars($item['category']); ?></td>
+                                <td class="inventory-price">₱<?php echo number_format($item['price_per_kg'], 2); ?>/kg</td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($page === 'collection-centers'): ?>
+            <div class="visual-panel admin-section-panel">
+                <div class="admin-section-head">
+                    <div>
+                        <p class="listing-kicker">Geolocation Hub</p>
+                        <h4>Collection Centers</h4>
+                        <p class="chart-subtitle">Monitor collection center coverage, opening status, and added junk shop locations.</p>
+                    </div>
+                    <div class="inventory-chip"><?php echo count($collection_centers); ?> centers</div>
+                </div>
+                <div class="inventory-table-wrap">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Center Name</th>
+                            <th>Area</th>
+                            <th>Status</th>
+                            <th>Collection Schedule</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($collection_centers as $center): ?>
+                            <tr>
+                                <td class="inventory-name"><?php echo htmlspecialchars($center['name']); ?></td>
+                                <td class="inventory-category"><?php echo htmlspecialchars($center['area']); ?></td>
+                                <td><span class="table-pill <?php echo strtolower($center['status']) === 'open' ? 'table-pill-open' : 'table-pill-limited'; ?>"><?php echo htmlspecialchars($center['status']); ?></span></td>
+                                <td><?php echo htmlspecialchars($center['schedule']); ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                </div>
+
+                <div class="admin-map-wrap">
+                    <div id="admin-centers-map" class="admin-map-box" aria-label="Collection centers map"></div>
+                </div>
+            </div>
+        <?php endif; ?>
+
+    </main>
+</div>
+
+<?php if ($page === 'collection-centers'): ?>
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+></script>
+<?php endif; ?>
+
+<?php if ($page === 'collection-centers'): ?>
+<script>
+    (function () {
+        const centers = <?php echo json_encode($collection_centers, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+        if (!Array.isArray(centers) || centers.length === 0) return;
+
+        const first = centers[0];
+        const map = L.map('admin-centers-map', {
+            zoomControl: true,
+            scrollWheelZoom: false
+        }).setView([first.lat, first.lng], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        const bounds = [];
+        centers.forEach((center) => {
+            const position = [center.lat, center.lng];
+            bounds.push(position);
+            const marker = L.marker(position).addTo(map);
+            marker.bindPopup(
+                `<strong>${center.name}</strong><br>${center.area}<br>${center.status} • ${center.schedule}`
+            );
+        });
+
+        if (bounds.length > 1) {
+            map.fitBounds(bounds, { padding: [30, 30] });
+        }
+    })();
+</script>
+<?php endif; ?>
+
+</body>
+</html>
